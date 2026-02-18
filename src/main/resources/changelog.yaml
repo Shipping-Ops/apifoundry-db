@@ -1,0 +1,635 @@
+databaseChangeLog:
+  - include:
+      file: changes/001-init-core-tables.yaml
+      relativeToChangelogFile: true
+
+  - changeSet:
+      id: init-tenant
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: tenant
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: init-user
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: email
+                  type: varchar(320)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addUniqueConstraint:
+            tableName: app_user
+            columnNames: email
+            constraintName: uq_app_user_email
+
+  - changeSet:
+      id: init-tenant-user
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: tenant_user
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: tenant_user
+            baseColumnNames: tenant_id
+            referencedTableName: tenant
+            referencedColumnNames: id
+            constraintName: fk_tenant_user_tenant
+
+        - addForeignKeyConstraint:
+            baseTableName: tenant_user
+            baseColumnNames: user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+            constraintName: fk_tenant_user_user
+
+        - createIndex:
+            tableName: tenant_user
+            indexName: ix_tenant_user_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+
+        - createIndex:
+            tableName: tenant_user
+            indexName: ix_tenant_user_user_id
+            columns:
+              - column:
+                  name: user_id
+
+  - changeSet:
+      id: init-auth-identity
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: auth_identity
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider_user_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: auth_identity
+            baseColumnNames: user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+            constraintName: fk_auth_identity_user
+
+        - addUniqueConstraint:
+            tableName: auth_identity
+            columnNames: provider, provider_user_id
+            constraintName: uq_auth_identity_provider_user
+
+        - createIndex:
+            tableName: auth_identity
+            indexName: ix_auth_identity_user_id
+            columns:
+              - column:
+                  name: user_id
+
+  - changeSet:
+      id: init-refresh-token
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: refresh_token
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token
+                  type: varchar(512)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: issued_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked_at
+                  type: timestamp
+              - column:
+                  name: device_info
+                  type: varchar(255)
+
+        - addForeignKeyConstraint:
+            baseTableName: refresh_token
+            baseColumnNames: user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+            constraintName: fk_refresh_token_user
+
+        - addForeignKeyConstraint:
+            baseTableName: refresh_token
+            baseColumnNames: tenant_id
+            referencedTableName: tenant
+            referencedColumnNames: id
+            constraintName: fk_refresh_token_tenant
+
+        - addUniqueConstraint:
+            tableName: refresh_token
+            columnNames: token
+            constraintName: uq_refresh_token_token
+
+        - createIndex:
+            tableName: refresh_token
+            indexName: ix_refresh_token_user_id
+            columns:
+              - column:
+                  name: user_id
+
+        - createIndex:
+            tableName: refresh_token
+            indexName: ix_refresh_token_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+
+  - changeSet:
+      id: init-github-token
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: github_access_token
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: access_token
+                  type: varchar(2048)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamp
+              - column:
+                  name: refresh_token
+                  type: varchar(2048)
+              - column:
+                  name: issued_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: github_access_token
+            baseColumnNames: user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+            constraintName: fk_github_access_token_user
+
+        - addForeignKeyConstraint:
+            baseTableName: github_access_token
+            baseColumnNames: tenant_id
+            referencedTableName: tenant
+            referencedColumnNames: id
+            constraintName: fk_github_access_token_tenant
+
+        - createIndex:
+            tableName: github_access_token
+            indexName: ix_github_access_token_user_id
+            columns:
+              - column:
+                  name: user_id
+
+        - createIndex:
+            tableName: github_access_token
+            indexName: ix_github_access_token_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+
+  - changeSet:
+      id: init-application
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: application
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: repo_url
+                  type: varchar(2048)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: runtime
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: application
+            baseColumnNames: tenant_id
+            referencedTableName: tenant
+            referencedColumnNames: id
+            constraintName: fk_application_tenant
+
+        - createIndex:
+            tableName: application
+            indexName: ix_application_tenant_id
+            columns:
+              - column:
+                  name: tenant_id
+
+  - changeSet:
+      id: init-deployment
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: deployment
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: app_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: environment
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: triggered_by
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: deployment
+            baseColumnNames: app_id
+            referencedTableName: application
+            referencedColumnNames: id
+            constraintName: fk_deployment_application
+
+        - addForeignKeyConstraint:
+            baseTableName: deployment
+            baseColumnNames: triggered_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+            constraintName: fk_deployment_triggered_by_user
+
+        - createIndex:
+            tableName: deployment
+            indexName: ix_deployment_app_id
+            columns:
+              - column:
+                  name: app_id
+
+  - changeSet:
+      id: init-deployment-log
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: deployment_log
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: deployment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: timestamp
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: level
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: message
+                  type: text
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: deployment_log
+            baseColumnNames: deployment_id
+            referencedTableName: deployment
+            referencedColumnNames: id
+            constraintName: fk_deployment_log_deployment
+
+        - createIndex:
+            tableName: deployment_log
+            indexName: ix_deployment_log_deployment_id
+            columns:
+              - column:
+                  name: deployment_id
+
+  - changeSet:
+      id: init-runtime-environment
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: runtime_environment
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: app_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: endpoint_url
+                  type: varchar(2048)
+
+        - addForeignKeyConstraint:
+            baseTableName: runtime_environment
+            baseColumnNames: app_id
+            referencedTableName: application
+            referencedColumnNames: id
+            constraintName: fk_runtime_environment_application
+
+        - createIndex:
+            tableName: runtime_environment
+            indexName: ix_runtime_environment_app_id
+            columns:
+              - column:
+                  name: app_id
+
+  - changeSet:
+      id: init-build-artifact
+      author: Manuel-Brandao98
+      changes:
+        - createTable:
+            tableName: build_artifact
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: deployment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: artifact_url
+                  type: varchar(2048)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: build_log
+                  type: text
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: build_artifact
+            baseColumnNames: deployment_id
+            referencedTableName: deployment
+            referencedColumnNames: id
+            constraintName: fk_build_artifact_deployment
+
+        - createIndex:
+            tableName: build_artifact
+            indexName: ix_build_artifact_deployment_id
+            columns:
+              - column:
+                  name: deployment_id
