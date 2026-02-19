@@ -51,7 +51,6 @@
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
-				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
@@ -60,9 +59,9 @@
 				<version>5.0.0</version>
 				<configuration>
 					<changeLogFile>changelog</changeLogFile>
-					<url>jdbc:your_db//your_hostname:your_port/your_db_name</url>
-					<username>dbuser</username>
-					<password>dbpassword</password>
+					<url>${DB_URL}</url>
+					<username>${DB_USER}</username>
+					<password>${DB_PASSWORD}</password>
 				</configuration>
 			</plugin>
 		</plugins>
