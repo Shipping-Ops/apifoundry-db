@@ -53,6 +53,17 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<plugin>
+				<groupId>com.liquibase</groupId>
+				<artifactId>liquibase-maven-plugin</artifactId>
+				<version>5.0.0</version>
+				<configuration>
+					<changeLogFile>changelog</changeLogFile>
+					<url>${DB_URL}</url>
+					<username>${DB_USER}</username>
+					<password>${DB_PASSWORD}</password>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 
